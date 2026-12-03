@@ -424,3 +424,137 @@ select {
     text-align: center;
   }
 }
+
+/* Art trends Q&A panel */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.trends-panel {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 1.2rem;
+  box-shadow: var(--shadow);
+}
+
+.trends-log {
+  display: grid;
+  gap: 0.8rem;
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.trends-log:empty {
+  display: none;
+}
+
+.trends-message {
+  padding: 0.8rem 1rem;
+  line-height: 1.55;
+  font-size: 0.95rem;
+}
+
+.trends-message p,
+.trends-message ul {
+  margin: 0 0 0.6rem;
+}
+
+.trends-message > :last-child {
+  margin-bottom: 0;
+}
+
+.trends-user {
+  justify-self: end;
+  max-width: 80%;
+  background: var(--accent-soft);
+}
+
+.trends-assistant {
+  border-left: 2px solid var(--ink);
+}
+
+.trends-assistant.is-loading {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.trends-assistant.is-error {
+  border-color: #a33;
+  color: #a33;
+}
+
+.trends-sources {
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.82rem;
+}
+
+.trends-sources p {
+  margin: 0 0 0.3rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+}
+
+.trends-sources ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.trends-sources a {
+  text-decoration: underline;
+}
+
+.trends-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.trends-suggestions[hidden] {
+  display: none;
+}
+
+.trends-chip {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.trends-chip:hover {
+  border-color: var(--ink);
+}
+
+.trends-form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.trends-form textarea {
+  font: inherit;
+  resize: vertical;
+}
+
+.trends-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1rem;
+}
+
+.trends-submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

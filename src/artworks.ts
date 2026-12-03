@@ -1,5 +1,6 @@
 import "./styles.css";
 import { pb } from "./pocketbase";
+import "./artTrendsPanel";
 
 const ARTWORK_COLLECTION = import.meta.env.VITE_ARTWORK_COLLECTION ?? "artworks";
 const ORDERS_COLLECTION = import.meta.env.VITE_ORDERS_COLLECTION ?? "orders";
