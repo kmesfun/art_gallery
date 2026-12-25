@@ -23,18 +23,20 @@ routerAdd("POST", "/api/checkout", (e) => {
   const order = new Record($app.findCollectionByNameOrId("orders"));
   order.set("buyerName", String(body.buyerName || "").trim());
   order.set("buyerEmail", String(body.buyerEmail || "").trim());
-  order.set("shippingAddress", String(body.shippingAddress || "").trim());
   order.set("items", priced.items);
+  order.set("subtotal", priced.subtotalCents / 100);
+  order.set("shipping", priced.shippingCents / 100);
+  // Before tax; Stripe reports the tax, final total and address with the payment.
   order.set("total", priced.totalCents / 100);
   order.set("status", "pending");
   try {
     $app.save(order);
   } catch (err) {
-    throw new BadRequestError("Please check your name, email and shipping address.", {});
+    throw new BadRequestError("Please check your name and email.", {});
   }
 
   try {
-    const session = lib.createSession(config, order, priced.lines);
+    const session = lib.createSession(config, order, priced);
     order.set("stripeSessionId", session.id);
     $app.save(order);
     return e.json(200, { url: session.url });

@@ -21,9 +21,10 @@ Rules:
 ## orders
 - buyerName: text (required)
 - buyerEmail: email (required)
-- shippingAddress: text (required)
+- shippingAddress: text (from Stripe when the shopper finishes there)
 - items: json (required)
-- total: number (required; set by `pb_hooks/checkout.pb.js`)
+- subtotal, shipping, tax: number
+- total: number (required; art and shipping, plus tax once the shopper finishes on Stripe; set by `pb_hooks/checkout.pb.js`)
 - status: select (pending, paid, failed, expired)
 - stripeSessionId, stripePaymentId: text
 - paidAt: date

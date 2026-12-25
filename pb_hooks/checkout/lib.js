@@ -1,6 +1,10 @@
 // Helpers for pb_hooks/checkout.pb.js.
 
 const CURRENCY = "usd";
+const SHIP_TO = ["US"];
+// Stripe tax codes: https://docs.stripe.com/tax/tax-codes
+const TAX_CODE_GOODS = "txcd_99999999"; // General, tangible goods
+const TAX_CODE_SHIPPING = "txcd_92010001";
 const MAX_ITEMS = 200;
 const MAX_LINES = 100; // Stripe's limit on different lines in one payment
 const SIGNATURE_TOLERANCE_SECONDS = 300;
@@ -16,11 +20,14 @@ function config() {
   return { key, siteUrl, apiBase: ($os.getenv("STRIPE_API_BASE") || "https://api.stripe.com").replace(/\/+$/, "") };
 }
 
-// Prices the cart from the artworks collection and sizes.json. The browser only
-// says which pieces and sizes it wants and what total the shopper saw; if that
+// Prices the cart from the artworks collection, sizes.json and shipping.json.
+// Shipping is one charge per order, set by its most expensive size to ship.
+// Stripe adds sales tax later, once it knows the address. The browser only says
+// which pieces and sizes it wants and what total the shopper saw; if that
 // total is out of date the order is refused (409) so the site can show the new one.
 function priceItems(items, shownTotal) {
   const sizes = require(`${__hooks}/sizes.json`);
+  const shipping = require(`${__hooks}/shipping.json`);
   const changed = () => new ApiError(409, "Prices or availability changed.", {});
 
   if (!Array.isArray(items) || !items.length || items.length > MAX_ITEMS) {
@@ -29,7 +36,8 @@ function priceItems(items, shownTotal) {
 
   const artworks = {};
   const lines = {};
-  let totalCents = 0;
+  let subtotalCents = 0;
+  let shippingCents = 0;
   const priced = items.map((item) => {
     const artId = item && item.artId;
     const size = item && item.size;
@@ -55,7 +63,14 @@ function priceItems(items, shownTotal) {
     if (!(cents > 0)) {
       throw changed();
     }
-    totalCents += cents;
+    subtotalCents += cents;
+
+    const sizeShipping = Math.round(shipping[size] * 100);
+    if (!(sizeShipping >= 0)) {
+      $app.logger().error("checkout: no shipping price in shipping.json", "size", size);
+      throw new ApiError(503, "Checkout isn't available right now.", {});
+    }
+    shippingCents = Math.max(shippingCents, sizeShipping);
 
     const lineKey = `${artKey}|${size}`;
     if (lines[lineKey]) {
@@ -66,6 +81,7 @@ function priceItems(items, shownTotal) {
     return { artId, title, size, unitPrice: cents / 100 };
   });
 
+  const totalCents = subtotalCents + shippingCents;
   if (Math.round(Number(shownTotal) * 100) !== totalCents) {
     throw changed();
   }
@@ -73,7 +89,7 @@ function priceItems(items, shownTotal) {
   if (lineList.length > MAX_LINES) {
     throw new BadRequestError(`An order can have at most ${MAX_LINES} different pieces.`, {});
   }
-  return { items: priced, lines: lineList, totalCents };
+  return { items: priced, lines: lineList, subtotalCents, shippingCents, totalCents };
 }
 
 function stripe(cfg, method, path, params, idempotencyKey) {
@@ -97,7 +113,7 @@ function stripe(cfg, method, path, params, idempotencyKey) {
   return res.json;
 }
 
-function createSession(cfg, order, lines) {
+function createSession(cfg, order, priced) {
   const params = {
     mode: "payment",
     customer_email: order.getString("buyerEmail"),
@@ -106,13 +122,25 @@ function createSession(cfg, order, lines) {
     "payment_intent_data[metadata][orderId]": order.id,
     success_url: `${cfg.siteUrl}/?checkout=done&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${cfg.siteUrl}/?checkout=cancelled`,
+    "automatic_tax[enabled]": true,
+    "shipping_options[0][shipping_rate_data][type]": "fixed_amount",
+    "shipping_options[0][shipping_rate_data][display_name]": "Shipping",
+    "shipping_options[0][shipping_rate_data][fixed_amount][amount]": priced.shippingCents,
+    "shipping_options[0][shipping_rate_data][fixed_amount][currency]": CURRENCY,
+    "shipping_options[0][shipping_rate_data][tax_behavior]": "exclusive",
+    "shipping_options[0][shipping_rate_data][tax_code]": TAX_CODE_SHIPPING,
   };
-  lines.forEach((line, i) => {
+  SHIP_TO.forEach((country, i) => {
+    params[`shipping_address_collection[allowed_countries][${i}]`] = country;
+  });
+  priced.lines.forEach((line, i) => {
     const at = `line_items[${i}]`;
     params[`${at}[quantity]`] = line.quantity;
     params[`${at}[price_data][currency]`] = CURRENCY;
     params[`${at}[price_data][unit_amount]`] = line.cents;
+    params[`${at}[price_data][tax_behavior]`] = "exclusive";
     params[`${at}[price_data][product_data][name]`] = line.name;
+    params[`${at}[price_data][product_data][tax_code]`] = TAX_CODE_GOODS;
   });
 
   const session = stripe(cfg, "POST", "/v1/checkout/sessions", params, `order-${order.id}`);
@@ -126,6 +154,24 @@ function getSession(cfg, sessionId) {
   return stripe(cfg, "GET", `/v1/checkout/sessions/${sessionId}`);
 }
 
+// What the shopper settled on Stripe's page: where to ship, and the final amounts.
+function applyDetails(order, session) {
+  // Newer Stripe API versions nest the shipping details.
+  const collected = session.collected_information || {};
+  const shipTo = collected.shipping_details || session.shipping_details;
+  if (shipTo && shipTo.address) {
+    const a = shipTo.address;
+    const region = [a.state, a.postal_code].filter(Boolean).join(" ");
+    const city = [a.city, region].filter(Boolean).join(", ");
+    order.set("shippingAddress", [shipTo.name, a.line1, a.line2, city, a.country].filter(Boolean).join("\n"));
+  }
+
+  const totals = session.total_details || {};
+  if (typeof session.amount_total === "number") order.set("total", session.amount_total / 100);
+  if (typeof totals.amount_tax === "number") order.set("tax", totals.amount_tax / 100);
+  if (typeof totals.amount_shipping === "number") order.set("shipping", totals.amount_shipping / 100);
+}
+
 // Moves an order to match its Stripe session. Safe to run repeatedly and in any
 // order: once an order is paid, nothing here changes it.
 function applySession(session, outcome) {
@@ -137,8 +183,10 @@ function applySession(session, outcome) {
   let status = outcome || "";
   if (session.payment_status === "paid") status = "paid";
   else if (!status && session.status === "expired") status = "expired";
-  if (!status) {
-    return; // Still open, or a slower payment method that hasn't cleared.
+  // "complete" without a status is a slower payment method that hasn't cleared.
+  const finished = session.status === "complete";
+  if (!status && !finished) {
+    return;
   }
 
   $app.runInTransaction((tx) => {
@@ -149,10 +197,12 @@ function applySession(session, outcome) {
       $app.logger().error("checkout: no order for Stripe session", "session", session.id, "order", orderId, "status", status);
       return;
     }
-    if (order.getString("status") === "paid" || order.getString("status") === status) {
+    const current = order.getString("status");
+    if (current === "paid" || (status && current === status)) {
       return;
     }
-    order.set("status", status);
+    if (finished) applyDetails(order, session);
+    if (status) order.set("status", status);
     if (status === "paid") {
       order.set("paidAt", new DateTime());
       order.set("stripePaymentId", String(session.payment_intent || ""));

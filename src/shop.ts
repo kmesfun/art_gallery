@@ -1,3 +1,4 @@
+import shipping from "../pb_hooks/shipping.json";
 import sizes from "../pb_hooks/sizes.json";
 import { pb } from "./pocketbase";
 
@@ -5,6 +6,13 @@ export const ARTWORK_COLLECTION = import.meta.env.VITE_ARTWORK_COLLECTION ?? "ar
 
 /** Size name -> price multiplier. The checkout hook reads the same file, so edit prices there. */
 export const SIZES: Record<string, number> = sizes;
+
+const SHIPPING: Record<string, number> = shipping;
+
+/** One shipping charge per order, set by its most expensive size to ship. */
+export function shippingFor(sizesInCart: string[]): number {
+  return Math.max(0, ...sizesInCart.map((size) => SHIPPING[size] ?? 0));
+}
 
 export interface Artwork {
   id: string;

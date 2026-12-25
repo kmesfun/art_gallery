@@ -780,6 +780,12 @@ dialog::backdrop {
   gap: 14px;
 }
 
+.cart-line {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 12px;
+}
+
 .cart-total {
   display: flex;
   justify-content: space-between;

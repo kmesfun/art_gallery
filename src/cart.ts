@@ -8,6 +8,7 @@ import {
   loadArtworks,
   priceForSize,
   readPocketBaseError,
+  shippingFor,
   toast,
   type Artwork,
 } from "./shop";
@@ -21,7 +22,7 @@ interface CartItem {
 
 const STORAGE_KEY = "canvasmarket.cart";
 const DETAILS_KEY = "canvasmarket.details";
-const DETAIL_FIELDS = ["buyerName", "buyerEmail", "shippingAddress"];
+const DETAIL_FIELDS = ["buyerName", "buyerEmail"];
 const PAY_LABEL = "Continue to payment";
 let cart: CartItem[] = read();
 const images = new Map<string, string>();
@@ -88,6 +89,15 @@ export function syncCart(artworks: Artwork[]): void {
   else toast(message);
 }
 
+function shipping(): number {
+  return shippingFor(cart.map((item) => item.size));
+}
+
+/** Art plus shipping. Stripe adds any sales tax on its own page. */
+function orderTotal(): number {
+  return Math.round((total() + shipping()) * 100) / 100;
+}
+
 function showCheckoutMessage(message: string): void {
   const box = getEl("checkout-error");
   box.textContent = message;
@@ -116,15 +126,14 @@ export function initCart(): void {
         <a class="btn" href="/artworks.html">Browse the gallery</a>
       </div>
       <form id="checkout-form" class="checkout-form">
-        <div class="cart-total"><span>Total</span><strong id="cart-total"></strong></div>
+        <div class="cart-line"><span>Subtotal</span><span id="cart-subtotal"></span></div>
+        <div class="cart-line"><span>Shipping</span><span id="cart-shipping"></span></div>
+        <div class="cart-total"><span>Total before tax</span><strong id="cart-total"></strong></div>
         <label>Full name <input type="text" id="buyerName" maxlength="200" autocomplete="name" required /></label>
         <label>Email <input type="email" id="buyerEmail" autocomplete="email" required /></label>
-        <label>Shipping address
-          <textarea id="shippingAddress" rows="3" maxlength="1000" autocomplete="street-address" required></textarea>
-        </label>
         <p id="checkout-error" class="form-error" role="alert" hidden></p>
         <button class="btn" type="submit">${PAY_LABEL}</button>
-        <p class="hint">You’ll pay securely by card on the next page, hosted by Stripe.</p>
+        <p class="hint">Next, you’ll enter your address and pay by card on a secure page hosted by Stripe. Any sales tax is added there. We ship within the US only.</p>
       </form>
     </dialog>
     <dialog id="success-dialog" class="modal small" aria-labelledby="success-heading">
@@ -169,12 +178,13 @@ export function initCart(): void {
     showCheckoutMessage("");
     setBusy(true);
     const details = readDetails();
+    const shownTotal = orderTotal();
     saveDetails(details);
 
     try {
       const { url } = await pb.send<{ url: string }>("/api/checkout", {
         method: "POST",
-        body: { ...details, items: cart, total: total() },
+        body: { ...details, items: cart, total: shownTotal },
       });
       window.location.assign(url); // Stays busy until the payment page opens.
     } catch (error) {
@@ -187,8 +197,11 @@ export function initCart(): void {
         // The server's prices differ from what the shopper saw: show the new ones first.
         try {
           syncCart(await loadArtworks());
+          // Same total after a refresh means this page itself is out of date.
           message =
-            "Prices or availability changed since you added these. Please check the new total, then continue to payment.";
+            orderTotal() === shownTotal
+              ? "Our prices have been updated. Please reload this page to see them. Your cart is saved."
+              : "Prices or availability changed since you added these. Please check the new total, then continue to payment.";
         } catch (refreshError) {
           console.error(refreshError);
         }
@@ -338,7 +351,9 @@ function render(): void {
 
   getEl("cart-empty").hidden = cart.length > 0;
   getEl("checkout-form").hidden = cart.length === 0;
-  getEl("cart-total").textContent = formatMoney(total());
+  getEl("cart-subtotal").textContent = formatMoney(total());
+  getEl("cart-shipping").textContent = formatMoney(shipping());
+  getEl("cart-total").textContent = formatMoney(orderTotal());
   getEl("cart-count").textContent = String(cart.length);
   getEl("open-cart-btn").classList.toggle("has-items", cart.length > 0);
 }

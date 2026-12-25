@@ -53,4 +53,15 @@ stripe listen --forward-to 127.0.0.1:8090/api/stripe/webhook
 
 Then start PocketBase with `SITE_URL=http://localhost:5173` and your test key, and pay with card `4242 4242 4242 4242`, any future date and any CVC.
 
-Refunds are made in the Stripe dashboard and don't change the order's `status` here. Shipping and tax are not added to the total.
+Refunds are made in the Stripe dashboard and don't change the order's `status` here.
+
+## Shipping and sales tax
+
+Orders ship within the US only. `pb_hooks/shipping.json` holds the shipping price for each size in dollars; each order pays one charge, the highest among its sizes. After editing it, rebuild the site and restart PocketBase.
+
+Shoppers enter their address on Stripe's page, where [Stripe Tax](https://docs.stripe.com/tax) works out the sales tax. The address, tax and final total are saved on the order when they finish. **Set up Stripe Tax before taking orders**, in test mode and again in live mode:
+
+1. In the Stripe dashboard, open Tax and enter your business address. Without it, Stripe refuses to start any payment.
+2. Add a registration for each state where you are registered to collect sales tax. Stripe charges no tax anywhere else.
+
+Artwork is taxed as general physical goods and shipping as shipping. If your accountant wants other categories, change the tax codes at the top of `pb_hooks/checkout/lib.js`.
