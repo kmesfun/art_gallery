@@ -23,13 +23,16 @@ Rules:
 - buyerEmail: email (required)
 - shippingAddress: text (required)
 - items: json (required)
-- total: number (required; checked and set by `pb_hooks/orders.pb.js`)
+- total: number (required; set by `pb_hooks/checkout.pb.js`)
+- status: select (pending, paid, failed, expired)
+- stripeSessionId, stripePaymentId: text
+- paidAt: date
 
 Rules:
-- Create: ``
+- Create: superusers only (shoppers order through `POST /api/checkout`)
 - List/View/Update/Delete: configure for admin-only as needed
 
 ## Notes
 - The frontend signs in against `VITE_AUTH_COLLECTION` (default `users`).
-- Collection names are configurable via `VITE_ARTWORK_COLLECTION` and `VITE_ORDERS_COLLECTION`.
+- Collection names are configurable via `VITE_AUTH_COLLECTION` and `VITE_ARTWORK_COLLECTION`.
 - Do not use PocketBase superuser credentials in frontend code.

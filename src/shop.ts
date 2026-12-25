@@ -2,9 +2,8 @@ import sizes from "../pb_hooks/sizes.json";
 import { pb } from "./pocketbase";
 
 export const ARTWORK_COLLECTION = import.meta.env.VITE_ARTWORK_COLLECTION ?? "artworks";
-export const ORDERS_COLLECTION = import.meta.env.VITE_ORDERS_COLLECTION ?? "orders";
 
-/** Size name -> price multiplier. The order hook reads the same file, so edit prices there. */
+/** Size name -> price multiplier. The checkout hook reads the same file, so edit prices there. */
 export const SIZES: Record<string, number> = sizes;
 
 export interface Artwork {

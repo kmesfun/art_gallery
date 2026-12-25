@@ -27,4 +27,30 @@ Optional environment variables: `ART_TRENDS_MODEL` to use a different Claude mod
 
 `pb_hooks/sizes.json` holds the size names and price multipliers. The site and the server both read it, so after editing it, rebuild the site and restart PocketBase.
 
-`pb_hooks/orders.pb.js` prices every order on the server from the `artworks` collection. Deploy the `pb_hooks` folder with PocketBase: without it, orders are stored with whatever total the browser sends.
+`pb_hooks/checkout.pb.js` prices every order on the server from the `artworks` collection, whatever the browser sends.
+
+## Card payments (Stripe)
+
+Checkout sends the shopper to Stripe's hosted payment page, so card details never reach this site or PocketBase. Orders start as `pending` and become `paid` only when Stripe confirms the payment. **Only ship orders whose `status` is `paid`.** An empty `status` means the order was placed before card payments were added.
+
+PocketBase needs these environment variables. Without them checkout is refused, and no order is taken:
+
+| Variable | Value |
+|---|---|
+| `STRIPE_SECRET_KEY` | Stripe secret key: `sk_test_...` while testing, `sk_live_...` when live |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret of the webhook endpoint, `whsec_...` |
+| `SITE_URL` | Public address of the storefront, e.g. `https://example.com`. Shoppers return here |
+
+Keep both secrets out of the repository and out of `VITE_` variables.
+
+In the Stripe dashboard, add a webhook endpoint for `https://<your PocketBase address>/api/stripe/webhook` with these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`.
+
+To test on your own computer, install the Stripe CLI and run the command below. It prints the `whsec_...` secret to use.
+
+```bash
+stripe listen --forward-to 127.0.0.1:8090/api/stripe/webhook
+```
+
+Then start PocketBase with `SITE_URL=http://localhost:5173` and your test key, and pay with card `4242 4242 4242 4242`, any future date and any CVC.
+
+Refunds are made in the Stripe dashboard and don't change the order's `status` here. Shipping and tax are not added to the total.

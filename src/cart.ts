@@ -1,6 +1,5 @@
 import { pb } from "./pocketbase";
 import {
-  ORDERS_COLLECTION,
   closeOnBackdrop,
   escapeHtml,
   formatMoney,
@@ -8,6 +7,7 @@ import {
   guardImage,
   loadArtworks,
   priceForSize,
+  readPocketBaseError,
   toast,
   type Artwork,
 } from "./shop";
@@ -20,6 +20,9 @@ interface CartItem {
 }
 
 const STORAGE_KEY = "canvasmarket.cart";
+const DETAILS_KEY = "canvasmarket.details";
+const DETAIL_FIELDS = ["buyerName", "buyerEmail", "shippingAddress"];
+const PAY_LABEL = "Continue to payment";
 let cart: CartItem[] = read();
 const images = new Map<string, string>();
 
@@ -120,12 +123,12 @@ export function initCart(): void {
           <textarea id="shippingAddress" rows="3" maxlength="1000" autocomplete="street-address" required></textarea>
         </label>
         <p id="checkout-error" class="form-error" role="alert" hidden></p>
-        <button class="btn" type="submit">Place order</button>
-        <p class="hint">No payment is taken on this page.</p>
+        <button class="btn" type="submit">${PAY_LABEL}</button>
+        <p class="hint">You’ll pay securely by card on the next page, hosted by Stripe.</p>
       </form>
     </dialog>
     <dialog id="success-dialog" class="modal small" aria-labelledby="success-heading">
-      <h2 id="success-heading">Order received</h2>
+      <h2 id="success-heading"></h2>
       <p id="order-message"></p>
       <button class="btn" id="close-success-btn" type="button">Done</button>
     </dialog>`,
@@ -150,53 +153,141 @@ export function initCart(): void {
     }
   });
 
+  const setBusy = (busy: boolean) => {
+    submit.disabled = busy;
+    submit.textContent = busy ? "Opening secure payment…" : PAY_LABEL;
+  };
+  // Coming back from Stripe with the Back button can restore this page mid-submit.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) setBusy(false);
+  });
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!cart.length || submit.disabled) return;
 
-    const buyerName = getEl<HTMLInputElement>("buyerName").value.trim();
-    const orderTotal = total();
     showCheckoutMessage("");
-    submit.disabled = true;
-    submit.textContent = "Placing order…";
+    setBusy(true);
+    const details = readDetails();
+    saveDetails(details);
 
     try {
-      const order = await pb.collection(ORDERS_COLLECTION).create({
-        buyerName,
-        buyerEmail: getEl<HTMLInputElement>("buyerEmail").value.trim(),
-        shippingAddress: getEl<HTMLTextAreaElement>("shippingAddress").value.trim(),
-        items: cart,
-        total: orderTotal,
+      const { url } = await pb.send<{ url: string }>("/api/checkout", {
+        method: "POST",
+        body: { ...details, items: cart, total: total() },
       });
-      getEl("order-message").textContent =
-        `Thank you, ${buyerName}. Your order number is ${order.id} and the total is ${formatMoney(order.total)}.`;
-      cart = [];
-      form.reset();
-      commit();
-      dialog.close();
-      success.showModal();
+      window.location.assign(url); // Stays busy until the payment page opens.
     } catch (error) {
       console.error(error);
+      const status = (error as { status?: number }).status;
       let message =
-        "We couldn’t place your order. Your cart is saved, so please try again, or email hello@canvasmarket.example.";
-      if ((error as { status?: number }).status === 409) {
+        "We couldn’t start the payment, and you haven’t been charged. Your cart is saved, so please try again, or email hello@canvasmarket.example.";
+      if (status === 400) message = readPocketBaseError(error);
+      if (status === 409) {
         // The server's prices differ from what the shopper saw: show the new ones first.
         try {
           syncCart(await loadArtworks());
           message =
-            "Prices or availability changed since you added these. Please check the new total, then place your order again.";
+            "Prices or availability changed since you added these. Please check the new total, then continue to payment.";
         } catch (refreshError) {
           console.error(refreshError);
         }
       }
       showCheckoutMessage(message);
-    } finally {
-      submit.disabled = false;
-      submit.textContent = "Place order";
+      setBusy(false);
     }
   });
 
+  restoreDetails();
   render();
+  void handleReturn();
+}
+
+function readDetails(): Record<string, string> {
+  return Object.fromEntries(DETAIL_FIELDS.map((id) => [id, getEl<HTMLInputElement>(id).value.trim()]));
+}
+
+/** Keep the form for this tab only, so cancelling on Stripe doesn't mean typing it all again. */
+function saveDetails(details: Record<string, string> | null): void {
+  try {
+    if (details) sessionStorage.setItem(DETAILS_KEY, JSON.stringify(details));
+    else sessionStorage.removeItem(DETAILS_KEY);
+  } catch {
+    // Storage can be blocked; the shopper then retypes the form.
+  }
+}
+
+function restoreDetails(): void {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(DETAILS_KEY) ?? "{}") as Record<string, unknown>;
+    for (const id of DETAIL_FIELDS) {
+      if (typeof saved[id] === "string") getEl<HTMLInputElement>(id).value = saved[id];
+    }
+  } catch {
+    // Nothing usable saved.
+  }
+}
+
+interface PaymentStatus {
+  orderId: string;
+  status: "pending" | "paid" | "failed" | "expired";
+  total: number;
+}
+
+/** Shoppers land back here from Stripe with ?checkout=done or ?checkout=cancelled. */
+async function handleReturn(): Promise<void> {
+  const params = new URLSearchParams(window.location.search);
+  const outcome = params.get("checkout");
+  if (!outcome) return;
+  const forgetReturn = () => window.history.replaceState(null, "", window.location.pathname);
+
+  if (outcome !== "done") {
+    forgetReturn();
+    if (cart.length) {
+      openCart();
+      showCheckoutMessage("Payment cancelled. You haven’t been charged, and your cart is still here.");
+    }
+    return;
+  }
+
+  try {
+    const result = await pb.send<PaymentStatus>("/api/checkout/status", {
+      query: { session_id: params.get("session_id") ?? "" },
+    });
+    forgetReturn();
+    if (result.status === "failed" || result.status === "expired") {
+      showResult("Payment didn’t go through", "You haven’t been charged, and your cart is still here if you’d like to try again.");
+      return;
+    }
+    cart = [];
+    commit();
+    saveDetails(null);
+    getEl<HTMLFormElement>("checkout-form").reset();
+    if (result.status === "paid") {
+      showResult(
+        "Payment received",
+        `Thank you. Your order number is ${result.orderId} and you paid ${formatMoney(result.total)}.`,
+      );
+    } else {
+      showResult(
+        "Payment processing",
+        `Thank you. Your order number is ${result.orderId}. Your bank is still confirming the payment of ${formatMoney(result.total)}, so there’s no need to pay again.`,
+      );
+    }
+  } catch (error) {
+    // Keep the address as it is, so reloading the page checks again.
+    console.error(error);
+    showResult(
+      "We couldn’t confirm your payment yet",
+      "Please don’t pay again. Reload this page to check, or email hello@canvasmarket.example.",
+    );
+  }
+}
+
+function showResult(heading: string, message: string): void {
+  getEl("success-heading").textContent = heading;
+  getEl("order-message").textContent = message;
+  getEl<HTMLDialogElement>("success-dialog").showModal();
 }
 
 function render(): void {
