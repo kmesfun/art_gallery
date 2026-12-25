@@ -1,10 +1,11 @@
+import sizes from "../pb_hooks/sizes.json";
 import { pb } from "./pocketbase";
 
 export const ARTWORK_COLLECTION = import.meta.env.VITE_ARTWORK_COLLECTION ?? "artworks";
 export const ORDERS_COLLECTION = import.meta.env.VITE_ORDERS_COLLECTION ?? "orders";
 
-/** Size name -> price multiplier, used everywhere artwork is sold. */
-export const SIZES: Record<string, number> = { Small: 1, Medium: 1.35, Large: 1.75 };
+/** Size name -> price multiplier. The order hook reads the same file, so edit prices there. */
+export const SIZES: Record<string, number> = sizes;
 
 export interface Artwork {
   id: string;
@@ -99,8 +100,10 @@ export function toast(message: string, action?: { label: string; run: () => void
     el.id = "toast";
     el.className = "toast";
     el.setAttribute("role", "status");
-    document.body.appendChild(el);
   }
+  // An open dialog covers the page, so show the message inside it.
+  const host = document.querySelector("dialog[open]") ?? document.body;
+  if (el.parentElement !== host) host.appendChild(el);
   const box = el;
   box.textContent = message;
   if (action) {

@@ -23,7 +23,7 @@ Rules:
 - buyerEmail: email (required)
 - shippingAddress: text (required)
 - items: json (required)
-- total: number (required)
+- total: number (required; checked and set by `pb_hooks/orders.pb.js`)
 
 Rules:
 - Create: ``

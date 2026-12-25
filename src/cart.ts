@@ -6,6 +6,7 @@ import {
   formatMoney,
   getEl,
   guardImage,
+  loadArtworks,
   priceForSize,
   toast,
   type Artwork,
@@ -156,7 +157,7 @@ export function initCart(): void {
         total: orderTotal,
       });
       getEl("order-message").textContent =
-        `Thank you, ${buyerName}. Your order number is ${order.id} and the total is ${formatMoney(orderTotal)}.`;
+        `Thank you, ${buyerName}. Your order number is ${order.id} and the total is ${formatMoney(order.total)}.`;
       cart = [];
       form.reset();
       commit();
@@ -166,6 +167,16 @@ export function initCart(): void {
       console.error(error);
       errorBox.textContent =
         "We couldn’t place your order. Your cart is saved, so please try again, or email hello@canvasmarket.example.";
+      if ((error as { status?: number }).status === 409) {
+        // The server's prices differ from what the shopper saw: show the new ones first.
+        try {
+          syncCart(await loadArtworks());
+          errorBox.textContent =
+            "Prices or availability changed since you added these. Please check the new total, then place your order again.";
+        } catch (refreshError) {
+          console.error(refreshError);
+        }
+      }
       errorBox.hidden = false;
     } finally {
       submit.disabled = false;

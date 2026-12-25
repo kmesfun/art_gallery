@@ -22,3 +22,9 @@ Optional environment variables: `ART_TRENDS_MODEL` to use a different Claude mod
 
 - `index.html`: storefront. `artworks.html`: searchable gallery. `admin.html`: staff sign-in and artwork upload (linked in the footer).
 - Shared code: `src/shop.ts` (data, prices, helpers), `src/cart.ts` (cart and checkout), `src/catalog.ts` (artwork cards and detail view).
+
+## Sizes and order totals
+
+`pb_hooks/sizes.json` holds the size names and price multipliers. The site and the server both read it, so after editing it, rebuild the site and restart PocketBase.
+
+`pb_hooks/orders.pb.js` prices every order on the server from the `artworks` collection. Deploy the `pb_hooks` folder with PocketBase: without it, orders are stored with whatever total the browser sends.
