@@ -2,7 +2,7 @@ import "./styles.css";
 import "./artTrendsPanel";
 import { initCart, syncCart } from "./cart";
 import { renderCatalog, renderMessage, renderSkeleton } from "./catalog";
-import { GALLERY_SIZES, getEl, loadArtworks, type Artwork } from "./shop";
+import { getEl, loadArtworks, type Artwork } from "./shop";
 
 const catalog = getEl("gallery-catalog");
 const status = getEl("gallery-status");
@@ -59,5 +59,5 @@ function show(): void {
     });
     return;
   }
-  renderCatalog(catalog, matches, GALLERY_SIZES);
+  renderCatalog(catalog, matches);
 }

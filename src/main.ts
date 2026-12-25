@@ -2,7 +2,7 @@ import "./styles.css";
 import "./artTrendsPanel";
 import { initCart, syncCart } from "./cart";
 import { openArtwork, renderCatalog, renderMessage, renderSkeleton } from "./catalog";
-import { SHOP_SIZES, escapeHtml, getEl, loadArtworks, type Artwork } from "./shop";
+import { escapeHtml, getEl, loadArtworks, type Artwork } from "./shop";
 
 const FEATURED_COUNT = 6;
 const catalog = getEl("catalog");
@@ -20,7 +20,7 @@ async function refresh(): Promise<void> {
       renderMessage(catalog, "New work is on its way. Nothing is listed for sale right now.");
       return;
     }
-    renderCatalog(catalog, artworks.slice(0, FEATURED_COUNT), SHOP_SIZES);
+    renderCatalog(catalog, artworks.slice(0, FEATURED_COUNT));
     getEl("see-all").textContent = `See all ${artworks.length} in the gallery`;
     void hang(artworks);
   } catch (error) {
@@ -58,7 +58,7 @@ async function hang(artworks: Artwork[]): Promise<void> {
     button.style.setProperty("--ratio", String(ratio));
     button.setAttribute("aria-label", `View ${art.title}`);
     button.innerHTML = `<img src="${escapeHtml(art.imageUrl)}" alt="" />`;
-    button.addEventListener("click", () => openArtwork(art, SHOP_SIZES));
+    button.addEventListener("click", () => openArtwork(art));
     wall.appendChild(button);
   }
 }

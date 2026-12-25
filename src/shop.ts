@@ -3,11 +3,8 @@ import { pb } from "./pocketbase";
 export const ARTWORK_COLLECTION = import.meta.env.VITE_ARTWORK_COLLECTION ?? "artworks";
 export const ORDERS_COLLECTION = import.meta.env.VITE_ORDERS_COLLECTION ?? "orders";
 
-/** Size name -> price multiplier. The shop and gallery pages sell different size sets. */
-export type SizeSet = Record<string, number>;
-export const SHOP_SIZES: SizeSet = { Small: 1, Medium: 1.35, Large: 1.75 };
-export const GALLERY_SIZES: SizeSet = { "8x10": 1, "11x17": 1.45, "20x24": 2.2 };
-const ALL_SIZES: SizeSet = { ...SHOP_SIZES, ...GALLERY_SIZES };
+/** Size name -> price multiplier, used everywhere artwork is sold. */
+export const SIZES: Record<string, number> = { Small: 1, Medium: 1.35, Large: 1.75 };
 
 export interface Artwork {
   id: string;
@@ -46,9 +43,9 @@ export function sizePrice(basePrice: number, multiplier: number): number {
   return Math.round(basePrice * multiplier * 100) / 100;
 }
 
-/** Current price for a size label from either size set, or null if it is no longer sold. */
+/** Current price for a size label, or null if that size is no longer sold. */
 export function priceForSize(basePrice: number, size: string): number | null {
-  const multiplier = ALL_SIZES[size];
+  const multiplier = SIZES[size];
   return multiplier === undefined ? null : sizePrice(basePrice, multiplier);
 }
 

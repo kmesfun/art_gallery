@@ -1,23 +1,23 @@
 import { CLOSE_ICON, addToCart } from "./cart";
 import {
+  SIZES,
   closeOnBackdrop,
   escapeHtml,
   formatMoney,
   guardImage,
   sizePrice,
   type Artwork,
-  type SizeSet,
 } from "./shop";
 
 /** Size picker plus an add button that always shows the price being added. */
-function buyForm(art: Artwork, sizes: SizeSet, scope: string): HTMLFormElement {
+function buyForm(art: Artwork, scope: string): HTMLFormElement {
   const form = document.createElement("form");
   form.className = "buy";
   const name = `${scope}-${art.id}`;
   form.innerHTML = `
     <fieldset class="sizes">
       <legend class="sr-only">Size for ${escapeHtml(art.title)}</legend>
-      ${Object.keys(sizes)
+      ${Object.keys(SIZES)
         .map(
           (size, i) =>
             `<label><input type="radio" name="${escapeHtml(name)}" value="${size}"${i ? "" : " checked"} /><span>${size}</span></label>`,
@@ -29,7 +29,7 @@ function buyForm(art: Artwork, sizes: SizeSet, scope: string): HTMLFormElement {
   const price = form.querySelector<HTMLElement>(".price")!;
   const selected = () => form.querySelector<HTMLInputElement>("input:checked")!.value;
   const update = () => {
-    price.textContent = formatMoney(sizePrice(art.basePrice, sizes[selected()]));
+    price.textContent = formatMoney(sizePrice(art.basePrice, SIZES[selected()]));
   };
   update();
   form.addEventListener("change", update);
@@ -37,12 +37,12 @@ function buyForm(art: Artwork, sizes: SizeSet, scope: string): HTMLFormElement {
     event.preventDefault();
     const size = selected();
     form.closest("dialog")?.close();
-    addToCart({ artId: art.id, title: art.title, size, unitPrice: sizePrice(art.basePrice, sizes[size]) });
+    addToCart({ artId: art.id, title: art.title, size, unitPrice: sizePrice(art.basePrice, SIZES[size]) });
   });
   return form;
 }
 
-export function openArtwork(art: Artwork, sizes: SizeSet): void {
+export function openArtwork(art: Artwork): void {
   let dialog = document.querySelector<HTMLDialogElement>("#art-dialog");
   if (!dialog) {
     dialog = document.createElement("dialog");
@@ -62,11 +62,11 @@ export function openArtwork(art: Artwork, sizes: SizeSet): void {
     </div>`;
   guardImage(box.querySelector("img")!);
   box.querySelector("button")!.addEventListener("click", () => box.close());
-  box.querySelector(".art-dialog-body")!.appendChild(buyForm(art, sizes, "detail"));
+  box.querySelector(".art-dialog-body")!.appendChild(buyForm(art, "detail"));
   box.showModal();
 }
 
-export function renderCatalog(target: HTMLElement, artworks: Artwork[], sizes: SizeSet): void {
+export function renderCatalog(target: HTMLElement, artworks: Artwork[]): void {
   target.removeAttribute("aria-busy");
   target.innerHTML = "";
   for (const art of artworks) {
@@ -79,8 +79,8 @@ export function renderCatalog(target: HTMLElement, artworks: Artwork[], sizes: S
       <h3>${escapeHtml(art.title)}</h3>
       <p>${escapeHtml(art.description)}</p>`;
     guardImage(card.querySelector("img")!);
-    card.querySelector(".art-open")!.addEventListener("click", () => openArtwork(art, sizes));
-    card.appendChild(buyForm(art, sizes, "card"));
+    card.querySelector(".art-open")!.addEventListener("click", () => openArtwork(art));
+    card.appendChild(buyForm(art, "card"));
     target.appendChild(card);
   }
 }
