@@ -77,12 +77,25 @@ export function syncCart(artworks: Artwork[]): void {
   }
   cart = next;
   commit();
-  if (changed) toast("Your cart was updated to match current prices and availability.");
+  if (!changed) return;
+
+  // In an open cart, say so above the order button; a toast would cover it.
+  const message = "Your cart was updated to match current prices and availability.";
+  if (cart.length && getEl<HTMLDialogElement>("cart-dialog").open) showCheckoutMessage(message);
+  else toast(message);
+}
+
+function showCheckoutMessage(message: string): void {
+  const box = getEl("checkout-error");
+  box.textContent = message;
+  box.hidden = !message;
 }
 
 function openCart(): void {
   const dialog = getEl<HTMLDialogElement>("cart-dialog");
-  if (!dialog.open) dialog.showModal();
+  if (dialog.open) return;
+  showCheckoutMessage("");
+  dialog.showModal();
 }
 
 export function initCart(): void {
@@ -121,7 +134,6 @@ export function initCart(): void {
   const dialog = getEl<HTMLDialogElement>("cart-dialog");
   const success = getEl<HTMLDialogElement>("success-dialog");
   const form = getEl<HTMLFormElement>("checkout-form");
-  const errorBox = getEl<HTMLParagraphElement>("checkout-error");
   const submit = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
 
   closeOnBackdrop(dialog);
@@ -144,7 +156,7 @@ export function initCart(): void {
 
     const buyerName = getEl<HTMLInputElement>("buyerName").value.trim();
     const orderTotal = total();
-    errorBox.hidden = true;
+    showCheckoutMessage("");
     submit.disabled = true;
     submit.textContent = "Placing order…";
 
@@ -165,19 +177,19 @@ export function initCart(): void {
       success.showModal();
     } catch (error) {
       console.error(error);
-      errorBox.textContent =
+      let message =
         "We couldn’t place your order. Your cart is saved, so please try again, or email hello@canvasmarket.example.";
       if ((error as { status?: number }).status === 409) {
         // The server's prices differ from what the shopper saw: show the new ones first.
         try {
           syncCart(await loadArtworks());
-          errorBox.textContent =
+          message =
             "Prices or availability changed since you added these. Please check the new total, then place your order again.";
         } catch (refreshError) {
           console.error(refreshError);
         }
       }
-      errorBox.hidden = false;
+      showCheckoutMessage(message);
     } finally {
       submit.disabled = false;
       submit.textContent = "Place order";
