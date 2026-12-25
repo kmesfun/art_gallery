@@ -3,90 +3,71 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CanvasMarket Gallery</title>
+    <title>Gallery | CanvasMarket</title>
+    <meta name="description" content="Browse every artwork available from CanvasMarket." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600&family=Cormorant+Garamond:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500..700&family=Funnel+Sans:wght@400..700&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
+    <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="brand">
-        <span class="logo">CanvasMarket</span>
-        <p class="tagline">Public gallery</p>
-      </div>
-      <nav class="site-nav">
-        <button id="refresh-btn" class="btn btn-outline icon-btn" type="button" aria-label="Refresh gallery" title="Refresh">
-          &#8635;
-        </button>
-        <a class="btn btn-outline icon-btn" href="/index.html" aria-label="Back to store" title="Back to store">
-          &#127980;
-        </a>
-        <button id="open-cart-btn" class="btn btn-outline" type="button">
-          Cart (<span id="cart-count">0</span>)
-        </button>
+      <a class="logo" href="/">CanvasMarket</a>
+      <nav aria-label="Main">
+        <a href="/artworks.html" aria-current="page">Gallery</a>
+        <a href="/#shows">Shows</a>
+        <a href="#trends">Trends</a>
+        <a href="/#visit">Visit</a>
       </nav>
+      <button id="open-cart-btn" class="cart-btn" type="button">
+        Cart <span id="cart-count">0</span>
+      </button>
     </header>
 
-    <main>
+    <main id="main">
       <section class="section">
-        <div class="section-head">
-          <p class="section-kicker">Gallery</p>
-          <h1 class="section-title">Available Artworks</h1>
-          <p id="gallery-status" class="section-subtitle">Loading artworks...</p>
+        <div class="gallery-head">
+          <h1>Gallery</h1>
+          <div class="filters">
+            <label>Search <input id="gallery-search" type="search" placeholder="Title or medium" /></label>
+            <label>Sort by
+              <select id="gallery-sort">
+                <option value="new">Newest first</option>
+                <option value="low">Price, low to high</option>
+                <option value="high">Price, high to low</option>
+              </select>
+            </label>
+          </div>
         </div>
+        <p id="gallery-status" class="hint" role="status"></p>
         <div id="gallery-catalog" class="catalog-grid"></div>
       </section>
-      <section id="trends" class="section">
-        <div class="section-head">
-          <p class="section-kicker">Art World Now</p>
-          <h2 class="section-title">Ask About Art Trends</h2>
-          <p class="section-subtitle">Questions about recent movements, exhibitions, artists and the art market, answered from current sources.</p>
+
+      <section id="trends" class="section trends">
+        <div>
+          <h2>Ask about art trends</h2>
+          <p>Questions about recent movements, exhibitions, artists and the art market, answered from current sources.</p>
         </div>
         <div id="art-trends"></div>
       </section>
     </main>
 
-    <dialog id="cart-dialog" class="modal">
-      <div class="modal-content">
-        <div class="modal-head">
-          <h3>Your Cart</h3>
-          <button class="btn btn-text" id="close-cart-btn" type="button">Close</button>
-        </div>
-        <div id="cart-items" class="cart-items"></div>
-        <div class="cart-total">
-          <span>Total</span>
-          <strong id="cart-total">$0.00</strong>
-        </div>
-        <form id="checkout-form" class="checkout-form">
-          <h4>Checkout Details</h4>
-          <label>
-            Full Name
-            <input type="text" id="buyerName" required />
-          </label>
-          <label>
-            Email
-            <input type="email" id="buyerEmail" required />
-          </label>
-          <label>
-            Shipping Address
-            <textarea id="shippingAddress" rows="2" required></textarea>
-          </label>
-          <button class="btn" type="submit">Place Order</button>
-        </form>
-        <p class="checkout-note">Orders are submitted directly to PocketBase.</p>
-      </div>
-    </dialog>
-
-    <dialog id="success-dialog" class="modal small">
-      <div class="modal-content">
-        <h3>Order Submitted</h3>
-        <p id="order-message"></p>
-        <button class="btn" id="close-success-btn" type="button">Done</button>
-      </div>
-    </dialog>
+    <footer class="site-footer">
+      <p class="logo">CanvasMarket</p>
+      <address>
+        850 42nd Ave, Oakland CA<br />
+        <a href="tel:+15104265060">510.426.5060</a><br />
+        <a href="mailto:hello@canvasmarket.example">hello@canvasmarket.example</a>
+      </address>
+      <nav aria-label="Footer">
+        <a href="/artworks.html">Gallery</a>
+        <a href="/#visit">Visit</a>
+        <a href="/admin.html">Staff sign in</a>
+      </nav>
+    </footer>
 
     <script type="module" src="/src/artworks.ts"></script>
   </body>

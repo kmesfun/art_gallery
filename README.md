@@ -17,3 +17,8 @@ ANTHROPIC_API_KEY=sk-ant-... ./pocketbase serve
 ```
 
 Optional environment variables: `ART_TRENDS_MODEL` to use a different Claude model, and `ANTHROPIC_BASE_URL` to point at a proxy. Without a key the endpoint returns 503 and the panel shows an error; the rest of the site is unaffected.
+
+## Pages
+
+- `index.html`: storefront. `artworks.html`: searchable gallery. `admin.html`: staff sign-in and artwork upload (linked in the footer).
+- Shared code: `src/shop.ts` (data, prices, helpers), `src/cart.ts` (cart and checkout), `src/catalog.ts` (artwork cards and detail view).

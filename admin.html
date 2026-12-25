@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Staff | CanvasMarket</title>
+    <meta name="description" content="CanvasMarket staff area." />
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500..700&family=Funnel+Sans:wght@400..700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="logo" href="/">CanvasMarket</a>
+      <nav aria-label="Main"><a href="/artworks.html">View gallery</a></nav>
+    </header>
+
+    <main id="main" class="admin">
+      <form id="admin-login-form" class="stack">
+        <h1>Staff sign in</h1>
+        <label>Email <input type="email" id="admin-email" autocomplete="username" required /></label>
+        <label>Password <input type="password" id="admin-password" autocomplete="current-password" required /></label>
+        <p id="admin-login-error" class="form-error" role="alert" hidden></p>
+        <button class="btn" type="submit">Sign in</button>
+      </form>
+
+      <div id="admin-area" hidden>
+        <div class="admin-bar">
+          <p id="admin-identity" class="hint"></p>
+          <button class="link" id="admin-logout-btn" type="button">Sign out</button>
+        </div>
+        <form id="art-form" class="art-form">
+          <h1>Add a piece</h1>
+          <label id="image-drop-zone" class="drop-zone">
+            <img id="image-preview" alt="Preview of the chosen image" hidden />
+            <span id="image-drop-text">Drop an image here, or click to choose one</span>
+            <input id="imageFile" class="sr-only" type="file" accept="image/*" />
+          </label>
+          <div class="stack">
+            <label>Title <input type="text" id="title" required /></label>
+            <label>Base price (USD) <input type="number" id="basePrice" min="1" step="0.01" inputmode="decimal" required /></label>
+            <label>Description <textarea id="description" rows="3" maxlength="180"></textarea></label>
+            <label>Image URL, if you have no file <input type="url" id="imageUrl" placeholder="https://" /></label>
+            <p id="art-form-error" class="form-error" role="alert" hidden></p>
+            <button class="btn" type="submit">Add piece</button>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <script type="module" src="/src/admin.ts"></script>
+  </body>
+</html>

@@ -9,6 +9,7 @@ export default defineConfig({
       input: {
         main: "index.html",
         artworks: "artworks.html",
+        admin: "admin.html",
       },
     },
   },
